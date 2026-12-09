@@ -415,13 +415,25 @@ app.get('/badgeholders/:client_id', authenticate, authorize(ROLES.SUPERADMIN, RO
       return res.status(403).json({ error: 'Geen toegang tot badgeholders van deze client' });
     }
   }
-  const [rows] = await db.query('SELECT * FROM badgeholders WHERE client_id = ?', [clientId]);
+  const [rows] = await db.query(
+    `SELECT bh.*, u.email
+     FROM badgeholders bh
+     JOIN users u ON u.id = bh.user_id
+     WHERE bh.client_id = ?`,
+    [clientId]
+  );
   res.json(rows);
 });
 
 app.get('/badgeholder/:badgeholder_id', authenticate, async (req, res) => {
   const badgeholderId = Number(req.params.badgeholder_id);
-  const [rows] = await db.query('SELECT * FROM badgeholders WHERE id = ?', [badgeholderId]);
+  const [rows] = await db.query(
+    `SELECT bh.*, u.email
+     FROM badgeholders bh
+     JOIN users u ON u.id = bh.user_id
+     WHERE bh.id = ?`,
+    [badgeholderId]
+  );
   const badgeholder = rows[0];
   if (!badgeholder) {
     return res.status(404).json({ error: 'Badgeholder niet gevonden' });
@@ -442,7 +454,7 @@ app.get('/badgeholder/:badgeholder_id', authenticate, async (req, res) => {
 });
 
 app.post('/badgeholders', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_ADMIN, ROLES.CLIENT), async (req, res) => {
-  const { firstName, lastName, validUntil, client_id, user_id } = req.body ?? {};
+  const { firstName, lastName, validUntil, client_id, user_id, email, password } = req.body ?? {};
   let targetClientId = client_id;
 
   if (req.user.role === ROLES.CLIENT) {
@@ -453,22 +465,73 @@ app.post('/badgeholders', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_AD
     targetClientId = client.id;
   }
 
-  if (!firstName || !lastName || !targetClientId || !user_id) {
-    return res.status(400).json({ error: 'firstName, lastName, client_id en user_id zijn verplicht' });
+  if (!firstName || !lastName || !targetClientId) {
+    return res.status(400).json({ error: 'firstName, lastName en client_id zijn verplicht' });
   }
 
-  const [result] = await db.query(
-    'INSERT INTO badgeholders (firstName, lastName, validUntil, client_id, user_id) VALUES (?, ?, ?, ?, ?)',
-    [firstName, lastName, validUntil ?? null, targetClientId, user_id]
-  );
-  res.status(201).json({
-    id: result.insertId,
-    firstName,
-    lastName,
-    validUntil: validUntil ?? null,
-    client_id: targetClientId,
-    user_id,
-  });
+  if (!user_id && !email) {
+    return res.status(400).json({ error: 'user_id of email is verplicht' });
+  }
+
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    let resolvedUserId = user_id;
+    let resolvedEmail = email ?? null;
+
+    if (!resolvedUserId) {
+      const [existingUsers] = await conn.query(
+        'SELECT id, email, role FROM users WHERE email = ?',
+        [email]
+      );
+      if (existingUsers[0]) {
+        if (existingUsers[0].role !== ROLES.BADGEHOLDER) {
+          await conn.rollback();
+          return res.status(400).json({ error: 'Bestaande gebruiker heeft geen Badgeholders-rol' });
+        }
+        resolvedUserId = existingUsers[0].id;
+        resolvedEmail = existingUsers[0].email;
+      } else {
+        if (!password) {
+          await conn.rollback();
+          return res.status(400).json({ error: 'Wachtwoord is verplicht voor een nieuwe gebruiker' });
+        }
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const fullName = `${firstName} ${lastName}`.trim();
+        const [userResult] = await conn.query(
+          'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
+          [fullName, email, hashedPassword, ROLES.BADGEHOLDER]
+        );
+        resolvedUserId = userResult.insertId;
+        resolvedEmail = email;
+      }
+    } else {
+      const [userRows] = await conn.query('SELECT email FROM users WHERE id = ?', [resolvedUserId]);
+      resolvedEmail = userRows[0]?.email ?? null;
+    }
+
+    const [result] = await conn.query(
+      'INSERT INTO badgeholders (firstName, lastName, validUntil, client_id, user_id) VALUES (?, ?, ?, ?, ?)',
+      [firstName, lastName, validUntil ?? null, targetClientId, resolvedUserId]
+    );
+
+    await conn.commit();
+    res.status(201).json({
+      id: result.insertId,
+      firstName,
+      lastName,
+      validUntil: validUntil ?? null,
+      client_id: targetClientId,
+      user_id: resolvedUserId,
+      email: resolvedEmail,
+    });
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
 });
 
 app.put('/badgeholders/:id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_ADMIN, ROLES.CLIENT), async (req, res) => {
@@ -547,7 +610,15 @@ app.patch('/badgeholders/:id/status', authenticate, authorize(ROLES.SUPERADMIN, 
 
 // --- Access & Access Logs ---
 
-app.get('/badgeholder_access/:badgeholder_id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.SECURITY), async (req, res) => {
+app.get('/badgeholder_access/:badgeholder_id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.SECURITY, ROLES.CLIENT), async (req, res) => {
+  if (req.user.role === ROLES.CLIENT) {
+    const client = await getClientByUserId(req.user.id);
+    const [bhRows] = await db.query('SELECT client_id FROM badgeholders WHERE id = ?', [req.params.badgeholder_id]);
+    if (!client || !bhRows[0] || bhRows[0].client_id !== client.id) {
+      return res.status(403).json({ error: 'Geen toegang tot deze badgeholder' });
+    }
+  }
+
   const [rows] = await db.query(
     `SELECT sr.*
      FROM badgeholder_serverroom bsa

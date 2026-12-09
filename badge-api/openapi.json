@@ -187,18 +187,21 @@
           "lastName": { "type": "string" },
           "validUntil": { "type": "string", "format": "date-time", "nullable": true },
           "client_id": { "type": "integer" },
-          "user_id": { "type": "integer" }
+          "user_id": { "type": "integer" },
+          "email": { "type": "string", "format": "email", "nullable": true }
         }
       },
       "BadgeholderCreate": {
         "type": "object",
-        "required": ["firstName", "lastName", "user_id"],
+        "required": ["firstName", "lastName"],
         "properties": {
           "firstName": { "type": "string" },
           "lastName": { "type": "string" },
           "validUntil": { "type": "string", "format": "date-time", "nullable": true },
           "client_id": { "type": "integer", "description": "Required unless authenticated as Clients" },
-          "user_id": { "type": "integer" }
+          "user_id": { "type": "integer", "description": "Required unless email is provided" },
+          "email": { "type": "string", "format": "email", "description": "Email for new or existing Badgeholders user" },
+          "password": { "type": "string", "description": "Required when creating a new Badgeholders user by email" }
         }
       },
       "BadgeholderUpdate": {
@@ -686,7 +689,7 @@
     "/badgeholder_access/{badgeholder_id}": {
       "get": {
         "tags": ["Access"],
-        "summary": "List serverrooms accessible by a badgeholder (Superadmin, Security)",
+        "summary": "List serverrooms accessible by a badgeholder (Superadmin, Security, Clients)",
         "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
         "parameters": [{ "name": "badgeholder_id", "in": "path", "required": true, "schema": { "type": "integer" } }],
         "responses": {
