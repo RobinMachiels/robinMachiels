@@ -1,0 +1,221 @@
+<section class="page-section" aria-labelledby="user-detail-heading">
+  <div class="breadcrumb-row">
+    <a class="btn btn-secondary btn-sm" routerLink="/users">Back to Users</a>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="card">
+      <p class="muted-text">Loading user details...</p>
+    </div>
+  } @else if (targetUser(); as user) {
+    <div class="page-header">
+      <div>
+        <h1 id="user-detail-heading" class="page-title">{{ user.name }}</h1>
+        <p class="page-subtitle">{{ user.email }} | {{ user.role }} | User #{{ user.id }}</p>
+      </div>
+    </div>
+
+    <div class="detail-grid">
+      <div class="left-column">
+        <section class="card" aria-labelledby="badges-list-heading">
+          <h2 id="badges-list-heading" class="card-title">Badges ({{ badges().length }})</h2>
+
+          @if (badges().length === 0) {
+            <p class="muted-text">This user does not have any badges yet.</p>
+          } @else {
+            <div class="badge-list">
+              @for (badge of badges(); track badge.id) {
+                <article
+                  class="badge-item"
+                  [class.badge-item-selected]="selectedBadge()?.id === badge.id"
+                >
+                  <button
+                    type="button"
+                    class="badge-select-btn"
+                    [attr.aria-expanded]="selectedBadge()?.id === badge.id"
+                    (click)="selectBadge(badge)"
+                  >
+                    <div class="badge-item-header">
+                      <span class="badge-name">{{ badge.firstName }} {{ badge.lastname }}</span>
+                      <span
+                        class="status-pill"
+                        [class.status-active]="isBadgeActive(badge)"
+                        [class.status-revoked]="!isBadgeActive(badge)"
+                      >
+                        {{ isBadgeActive(badge) ? 'Active' : 'Revoked / Expired' }}
+                      </span>
+                    </div>
+                    <div class="badge-item-meta">
+                      <span>Badge #{{ badge.id }}</span>
+                      <span>
+                        @if (badge.validUntil) {
+                          Valid until {{ badge.validUntil | date: 'medium' }}
+                        } @else {
+                          No expiration
+                        }
+                      </span>
+                    </div>
+                  </button>
+
+                  <div class="badge-actions">
+                    @if (isBadgeActive(badge)) {
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        [disabled]="busyBadgeId() === badge.id"
+                        (click)="onToggleBadgeStatus(badge, false)"
+                      >
+                        Revoke
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        [disabled]="busyBadgeId() === badge.id"
+                        (click)="onToggleBadgeStatus(badge, true)"
+                      >
+                        Activate
+                      </button>
+                    }
+
+                    <button
+                      type="button"
+                      class="btn btn-danger btn-sm"
+                      [disabled]="busyBadgeId() === badge.id"
+                      (click)="onDeleteBadge(badge)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+
+        <section class="card" aria-labelledby="add-badge-heading">
+          <h2 id="add-badge-heading" class="card-title">Add Badge</h2>
+          <form class="create-form" (submit)="onCreateBadge($event)" novalidate>
+            <div class="form-row">
+              <div class="form-field">
+                <label class="form-label" for="badge-first-name">First Name</label>
+                <input
+                  id="badge-first-name"
+                  type="text"
+                  class="form-input"
+                  [formField]="createBadgeForm.firstName"
+                  [attr.aria-invalid]="
+                    createBadgeForm.firstName().touched() && createBadgeForm.firstName().invalid()
+                      ? 'true'
+                      : null
+                  "
+                />
+                @if (
+                  createBadgeForm.firstName().touched() && createBadgeForm.firstName().invalid()
+                ) {
+                  @for (error of createBadgeForm.firstName().errors(); track error) {
+                    <p class="field-error">{{ error.message }}</p>
+                  }
+                }
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="badge-last-name">Last Name</label>
+                <input
+                  id="badge-last-name"
+                  type="text"
+                  class="form-input"
+                  [formField]="createBadgeForm.lastname"
+                  [attr.aria-invalid]="
+                    createBadgeForm.lastname().touched() && createBadgeForm.lastname().invalid()
+                      ? 'true'
+                      : null
+                  "
+                />
+                @if (createBadgeForm.lastname().touched() && createBadgeForm.lastname().invalid()) {
+                  @for (error of createBadgeForm.lastname().errors(); track error) {
+                    <p class="field-error">{{ error.message }}</p>
+                  }
+                }
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="badge-valid-until">
+                Valid Until (optional, leave empty for no expiration)
+              </label>
+              <input
+                id="badge-valid-until"
+                type="datetime-local"
+                class="form-input"
+                [formField]="createBadgeForm.validUntil"
+              />
+            </div>
+
+            <button type="submit" class="btn btn-primary" [disabled]="submittingBadge()">
+              {{ submittingBadge() ? 'Adding badge...' : 'Add Badge' }}
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <aside class="card detail-panel" aria-live="polite">
+        @if (selectedBadge(); as badge) {
+          <h2 class="card-title">
+            Serverrooms for Badge #{{ badge.id }} ({{ badge.firstName }} {{ badge.lastname }})
+          </h2>
+
+          @if (loadingRooms()) {
+            <p class="muted-text">Loading serverrooms...</p>
+          } @else if (companyServerrooms().length === 0) {
+            <p class="muted-text">No serverrooms found for this company.</p>
+          } @else {
+            <ul class="room-list">
+              @for (room of companyServerrooms(); track room.id) {
+                <li class="room-item">
+                  <div class="room-info">
+                    <span class="room-label">Serverroom {{ room.label }}</span>
+                    <span class="room-meta">Hall #{{ room.hall_id }} | Room ID #{{ room.id }}</span>
+                  </div>
+
+                  @if (assignedRoomIds().has(room.id)) {
+                    <button
+                      type="button"
+                      class="btn btn-danger btn-sm"
+                      [disabled]="busyRoomId() === room.id"
+                      (click)="onToggleRoomAccess(room, false)"
+                    >
+                      Remove
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      [disabled]="busyRoomId() === room.id"
+                      (click)="onToggleRoomAccess(room, true)"
+                    >
+                      Assign
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <h2 class="card-title">Serverroom Access</h2>
+          <p class="muted-text">
+            Click on a badge on the left to assign or remove serverroom access.
+          </p>
+        }
+      </aside>
+    </div>
+  }
+</section>
