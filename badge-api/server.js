@@ -541,7 +541,7 @@ app.patch('/badgeholders/:id/status', authenticate, authorize(ROLES.SUPERADMIN, 
 app.get('/badgeholder_access/:badgeholder_id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.SECURITY), async (req, res) => {
   const [rows] = await db.query(
     `SELECT sr.*
-     FROM badgeholder_serverroom_access bsa
+     FROM badgeholder_serverroom bsa
      JOIN serverrooms sr ON sr.id = bsa.serverroom_id
      WHERE bsa.badgeholder_id = ?`,
     [req.params.badgeholder_id]
@@ -564,7 +564,7 @@ app.post('/badge-access', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_AD
   }
 
   await db.query(
-    'INSERT IGNORE INTO badgeholder_serverroom_access (badgeholder_id, serverroom_id) VALUES (?, ?)',
+    'INSERT IGNORE INTO badgeholder_serverroom (badgeholder_id, serverroom_id) VALUES (?, ?)',
     [badgeholder_id, serverroom_id]
   );
   res.status(201).json({ message: 'Toegang toegekend' });
@@ -585,7 +585,7 @@ app.delete('/badge-access', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_
   }
 
   await db.query(
-    'DELETE FROM badgeholder_serverroom_access WHERE badgeholder_id = ? AND serverroom_id = ?',
+    'DELETE FROM badgeholder_serverroom WHERE badgeholder_id = ? AND serverroom_id = ?',
     [badgeholder_id, serverroom_id]
   );
   res.status(204).end();
@@ -612,7 +612,7 @@ app.post('/access', async (req, res) => {
     reason = 'badge_expired_or_revoked';
   } else {
     const [accessRows] = await db.query(
-      'SELECT id FROM badgeholder_serverroom_access WHERE badgeholder_id = ? AND serverroom_id = ?',
+      'SELECT id FROM badgeholder_serverroom WHERE badgeholder_id = ? AND serverroom_id = ?',
       [badgeholder_id, serverroom_id]
     );
     if (accessRows.length > 0) {

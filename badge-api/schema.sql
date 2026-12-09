@@ -107,7 +107,7 @@ CREATE TABLE `serverrooms` (
     ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `badgeholder_serverroom_access` (
+CREATE TABLE `badgeholder_serverroom` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `badgeholder_id` BIGINT UNSIGNED NOT NULL,
   `serverroom_id` BIGINT UNSIGNED NOT NULL,
