@@ -1,4 +1,6 @@
-CREATE DATABASE IF NOT EXISTS `datacenter_access`
+DROP DATABASE IF EXISTS `datacenter_access`;
+
+CREATE DATABASE `datacenter_access`
   DEFAULT CHARACTER SET utf8mb4
   DEFAULT COLLATE utf8mb4_unicode_ci;
 
