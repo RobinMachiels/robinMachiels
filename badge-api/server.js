@@ -111,7 +111,6 @@ app.post('/login', async (req, res) => {
   res.json({
     message: 'Ingelogd',
     token,
-    user: { id: user.id, name: user.name, email: user.email, role: user.role },
   });
 });
 
