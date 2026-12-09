@@ -123,3 +123,22 @@ CREATE TABLE `badgeholder_serverroom_access` (
     FOREIGN KEY (`serverroom_id`) REFERENCES `serverrooms` (`id`)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `access_logs` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `badgeholder_id` BIGINT UNSIGNED NOT NULL,
+  `serverroom_id` BIGINT UNSIGNED NOT NULL,
+  `granted` TINYINT(1) NOT NULL,
+  `reason` VARCHAR(255) NULL DEFAULT NULL,
+  `scanned_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_access_logs_badgeholder_id` (`badgeholder_id`),
+  KEY `idx_access_logs_serverroom_id` (`serverroom_id`),
+  KEY `idx_access_logs_scanned_at` (`scanned_at`),
+  CONSTRAINT `fk_access_logs_badgeholder`
+    FOREIGN KEY (`badgeholder_id`) REFERENCES `badgeholders` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_access_logs_serverroom`
+    FOREIGN KEY (`serverroom_id`) REFERENCES `serverrooms` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
