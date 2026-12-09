@@ -4,16 +4,6 @@ CREATE DATABASE IF NOT EXISTS `datacenter_access`
 
 USE `datacenter_access`;
 
-CREATE TABLE `users` (
-  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `name` VARCHAR(255) NOT NULL,
-  `email` VARCHAR(255) NOT NULL,
-  `password` VARCHAR(255) NOT NULL,
-  `role` ENUM('Superadmin', 'NOC admins', 'Security', 'Clients', 'Badgeholders') NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_users_email` (`email`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE `companies` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
@@ -25,42 +15,32 @@ CREATE TABLE `companies` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `clients` (
+CREATE TABLE `users` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
   `email` VARCHAR(255) NOT NULL,
-  `company_id` BIGINT UNSIGNED NOT NULL,
-  `user_id` BIGINT UNSIGNED NOT NULL,
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `password` VARCHAR(255) NOT NULL,
+  `role` ENUM('Superadmin', 'NOC admins', 'Security', 'Clients', 'Badgeholders') NOT NULL,
+  `company_id` BIGINT UNSIGNED NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_clients_email` (`email`),
-  KEY `idx_clients_company_id` (`company_id`),
-  KEY `idx_clients_user_id` (`user_id`),
-  CONSTRAINT `fk_clients_company`
+  UNIQUE KEY `uq_users_email` (`email`),
+  KEY `idx_users_company_id` (`company_id`),
+  CONSTRAINT `fk_users_company`
     FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`)
-    ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `fk_clients_user`
-    FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-    ON DELETE CASCADE ON UPDATE CASCADE
+    ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `badgeholders` (
+CREATE TABLE `badges` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `firstName` VARCHAR(255) NOT NULL,
-  `lastName` VARCHAR(255) NOT NULL,
+  `lastname` VARCHAR(255) NOT NULL,
   `validUntil` DATETIME NULL DEFAULT NULL COMMENT 'NULL = does not expire, DATETIME = valid until',
-  `client_id` BIGINT UNSIGNED NOT NULL,
   `user_id` BIGINT UNSIGNED NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `idx_badgeholders_client_id` (`client_id`),
-  KEY `idx_badgeholders_user_id` (`user_id`),
-  CONSTRAINT `fk_badgeholders_client`
-    FOREIGN KEY (`client_id`) REFERENCES `clients` (`id`)
-    ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_badgeholders_user`
+  KEY `idx_badges_user_id` (`user_id`),
+  CONSTRAINT `fk_badges_user`
     FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -107,38 +87,19 @@ CREATE TABLE `serverrooms` (
     ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `badgeholder_serverroom` (
+CREATE TABLE `badge_serverroom_access` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `badgeholder_id` BIGINT UNSIGNED NOT NULL,
+  `badge_id` BIGINT UNSIGNED NOT NULL,
   `serverroom_id` BIGINT UNSIGNED NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_badgeholder_serverroom` (`badgeholder_id`, `serverroom_id`),
+  UNIQUE KEY `uq_badge_serverroom` (`badge_id`, `serverroom_id`),
   KEY `idx_bsa_serverroom_id` (`serverroom_id`),
-  CONSTRAINT `fk_bsa_badgeholder`
-    FOREIGN KEY (`badgeholder_id`) REFERENCES `badgeholders` (`id`)
+  CONSTRAINT `fk_bsa_badge`
+    FOREIGN KEY (`badge_id`) REFERENCES `badges` (`id`)
     ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_bsa_serverroom`
-    FOREIGN KEY (`serverroom_id`) REFERENCES `serverrooms` (`id`)
-    ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `access_logs` (
-  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `badgeholder_id` BIGINT UNSIGNED NOT NULL,
-  `serverroom_id` BIGINT UNSIGNED NOT NULL,
-  `granted` TINYINT(1) NOT NULL,
-  `reason` VARCHAR(255) NULL DEFAULT NULL,
-  `scanned_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_access_logs_badgeholder_id` (`badgeholder_id`),
-  KEY `idx_access_logs_serverroom_id` (`serverroom_id`),
-  KEY `idx_access_logs_scanned_at` (`scanned_at`),
-  CONSTRAINT `fk_access_logs_badgeholder`
-    FOREIGN KEY (`badgeholder_id`) REFERENCES `badgeholders` (`id`)
-    ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_access_logs_serverroom`
     FOREIGN KEY (`serverroom_id`) REFERENCES `serverrooms` (`id`)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
