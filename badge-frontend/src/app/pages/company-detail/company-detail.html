@@ -1,0 +1,180 @@
+<section class="page-section" aria-labelledby="company-detail-heading">
+  <div class="page-header">
+    <div>
+      <a class="back-link" routerLink="/companies">Back to Companies</a>
+      @if (company(); as currentCompany) {
+        <h1 id="company-detail-heading" class="page-title">{{ currentCompany.name }}</h1>
+        <p class="page-subtitle">
+          {{ currentCompany.address }}, {{ currentCompany.zip }} {{ currentCompany.city }}
+        </p>
+      } @else {
+        <h1 id="company-detail-heading" class="page-title">Company Details</h1>
+      }
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="card">
+      <p class="muted-text">Loading company users...</p>
+    </div>
+  } @else if (company(); as currentCompany) {
+    <div class="company-layout">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Users in {{ currentCompany.name }} ({{ users().length }})</h2>
+        </div>
+
+        @if (users().length === 0) {
+          <p class="muted-text">No users found for this company.</p>
+        } @else {
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (user of pagedUsers(); track user.id) {
+                  <tr>
+                    <td>
+                      <a class="user-link" [routerLink]="['/users', user.id]">
+                        {{ user.name }}
+                      </a>
+                    </td>
+                    <td>{{ user.email }}</td>
+                    <td>
+                      <span class="role-badge">{{ user.role }}</span>
+                    </td>
+                    <td>
+                      <div class="row-actions">
+                        <a class="btn btn-secondary btn-sm" [routerLink]="['/users', user.id]">
+                          Manage Badges
+                        </a>
+                        <button
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          [disabled]="deletingUserId() === user.id"
+                          (click)="onDeleteUser(user)"
+                        >
+                          {{ deletingUserId() === user.id ? 'Deleting...' : 'Delete' }}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <nav class="pagination" aria-label="Company users pagination">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              [disabled]="currentPage() <= 1"
+              (click)="goToPage(currentPage() - 1)"
+            >
+              Previous
+            </button>
+            <span class="page-indicator">
+              Page {{ currentPage() }} of {{ totalPages() }}
+            </span>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              [disabled]="currentPage() >= totalPages()"
+              (click)="goToPage(currentPage() + 1)"
+            >
+              Next
+            </button>
+          </nav>
+        }
+      </div>
+
+      <aside class="card">
+        <h2 class="card-title">Add User to {{ currentCompany.name }}</h2>
+        <form class="create-form" (submit)="onCreateUser($event)" novalidate>
+          <div class="form-field">
+            <label class="form-label" for="company-user-name">Name</label>
+            <input
+              id="company-user-name"
+              type="text"
+              class="form-input"
+              [formField]="createUserForm.name"
+              [attr.aria-invalid]="
+                createUserForm.name().touched() && createUserForm.name().invalid() ? 'true' : null
+              "
+            />
+            @if (createUserForm.name().touched() && createUserForm.name().invalid()) {
+              @for (error of createUserForm.name().errors(); track error) {
+                <p class="field-error">{{ error.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="company-user-email">Email</label>
+            <input
+              id="company-user-email"
+              type="email"
+              class="form-input"
+              [formField]="createUserForm.email"
+              [attr.aria-invalid]="
+                createUserForm.email().touched() && createUserForm.email().invalid() ? 'true' : null
+              "
+            />
+            @if (createUserForm.email().touched() && createUserForm.email().invalid()) {
+              @for (error of createUserForm.email().errors(); track error) {
+                <p class="field-error">{{ error.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="company-user-password">Password</label>
+            <input
+              id="company-user-password"
+              type="password"
+              class="form-input"
+              [formField]="createUserForm.password"
+              [attr.aria-invalid]="
+                createUserForm.password().touched() && createUserForm.password().invalid()
+                  ? 'true'
+                  : null
+              "
+            />
+            @if (createUserForm.password().touched() && createUserForm.password().invalid()) {
+              @for (error of createUserForm.password().errors(); track error) {
+                <p class="field-error">{{ error.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="company-user-role">Role</label>
+            <select id="company-user-role" class="form-select" [formField]="createUserForm.role">
+              @for (role of availableRoles(); track role) {
+                <option [value]="role">{{ role }}</option>
+              }
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+            {{ submitting() ? 'Adding user...' : 'Add User' }}
+          </button>
+        </form>
+      </aside>
+    </div>
+  }
+</section>
