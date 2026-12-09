@@ -1,5 +1,5 @@
 import { Service } from '@angular/core';
-import { Company } from '../models/company.model';
+import { Company, CreateCompanyRequest } from '../models/company.model';
 import { apiFetch } from './api.utils';
 
 /**
@@ -9,5 +9,12 @@ import { apiFetch } from './api.utils';
 export class CompanyService {
   getCompanies(): Promise<Company[]> {
     return apiFetch<Company[]>('/companies');
+  }
+
+  createCompany(payload: CreateCompanyRequest): Promise<Company> {
+    return apiFetch<Company>('/companies', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   }
 }

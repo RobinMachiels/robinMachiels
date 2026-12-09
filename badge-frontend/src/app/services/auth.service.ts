@@ -22,6 +22,14 @@ export class AuthService {
     const role = this._user()?.role;
     return role === 'Clients' || role === 'Superadmin' || role === 'NOC admins';
   });
+  readonly canManageCompanies = computed(() => {
+    const role = this._user()?.role;
+    return role === 'Superadmin' || role === 'NOC admins';
+  });
+  readonly canViewSecurity = computed(() => {
+    const role = this._user()?.role;
+    return role === 'Security' || role === 'Superadmin';
+  });
 
   async ensureSessionLoaded(): Promise<boolean> {
     if (this._initialized() && this._user()) {

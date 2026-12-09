@@ -22,10 +22,24 @@
               My Badges
             </a>
           </li>
+          @if (auth.canManageCompanies()) {
+            <li>
+              <a class="nav-link" routerLink="/companies" routerLinkActive="nav-link-active">
+                Companies
+              </a>
+            </li>
+          }
           @if (auth.canManageUsers()) {
             <li>
               <a class="nav-link" routerLink="/users" routerLinkActive="nav-link-active">
                 Users
+              </a>
+            </li>
+          }
+          @if (auth.canViewSecurity()) {
+            <li>
+              <a class="nav-link" routerLink="/security" routerLinkActive="nav-link-active">
+                Security
               </a>
             </li>
           }
