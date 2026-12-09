@@ -39,6 +39,8 @@ export class UserDetail implements OnInit {
   protected readonly successMessage = signal<string | null>(null);
   protected readonly submittingBadge = signal(false);
   protected readonly busyBadgeId = signal<number | null>(null);
+  protected readonly reactivatingBadgeId = signal<number | null>(null);
+  protected readonly reactivateValidUntil = signal('');
 
   protected readonly selectedBadge = signal<Badge | null>(null);
   protected readonly assignedServerrooms = signal<Serverroom[]>([]);
@@ -124,9 +126,7 @@ export class UserDetail implements OnInit {
     await submit(this.createBadgeForm, async (fieldTree) => {
       const value = fieldTree().value();
       const companyId = user.company_id ?? this.auth.user()?.company_id ?? null;
-      const formattedValidUntil = value.validUntil
-        ? `${value.validUntil.replace('T', ' ')}:00`
-        : null;
+      const formattedValidUntil = this.formatValidUntil(value.validUntil);
 
       this.submittingBadge.set(true);
       try {
@@ -149,7 +149,28 @@ export class UserDetail implements OnInit {
     });
   }
 
-  protected async onToggleBadgeStatus(badge: Badge, activate: boolean): Promise<void> {
+  protected startReactivate(badge: Badge): void {
+    this.reactivatingBadgeId.set(badge.id);
+    this.reactivateValidUntil.set('');
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+  }
+
+  protected cancelReactivate(): void {
+    this.reactivatingBadgeId.set(null);
+    this.reactivateValidUntil.set('');
+  }
+
+  protected onReactivateDateInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.reactivateValidUntil.set(input.value);
+  }
+
+  protected async onToggleBadgeStatus(
+    badge: Badge,
+    activate: boolean,
+    validUntilInput = ''
+  ): Promise<void> {
     this.busyBadgeId.set(badge.id);
     this.errorMessage.set(null);
     this.successMessage.set(null);
@@ -157,8 +178,11 @@ export class UserDetail implements OnInit {
     try {
       await this.badgeService.updateBadgeStatus(badge.id, {
         active: activate,
-        validUntil: null,
+        validUntil: activate ? this.formatValidUntil(validUntilInput) : null,
       });
+      if (activate) {
+        this.cancelReactivate();
+      }
       const user = this.targetUser();
       if (user) {
         await this.refreshBadges(user.id, user.company_id ?? this.auth.user()?.company_id ?? null);
@@ -242,6 +266,10 @@ export class UserDetail implements OnInit {
     } finally {
       this.busyRoomId.set(null);
     }
+  }
+
+  private formatValidUntil(value: string): string | null {
+    return value ? `${value.replace('T', ' ')}:00` : null;
   }
 
   private async refreshBadges(userId: number, companyId: number | null): Promise<void> {

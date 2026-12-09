@@ -107,6 +107,21 @@
   flex-wrap: wrap;
 }
 
+.reactivate-panel {
+  padding: 0.75rem;
+  background-color: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.reactivate-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .status-pill {
   padding: 0.15rem 0.5rem;
   border-radius: 999px;

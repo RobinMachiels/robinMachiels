@@ -80,7 +80,7 @@
                         type="button"
                         class="btn btn-secondary btn-sm"
                         [disabled]="busyBadgeId() === badge.id"
-                        (click)="onToggleBadgeStatus(badge, true)"
+                        (click)="startReactivate(badge)"
                       >
                         Activate
                       </button>
@@ -95,6 +95,41 @@
                       Delete
                     </button>
                   </div>
+
+                  @if (reactivatingBadgeId() === badge.id) {
+                    <div class="reactivate-panel">
+                      <div class="form-field">
+                        <label class="form-label" [attr.for]="'reactivate-until-' + badge.id">
+                          Expiration Date (optional, leave empty for no expiration)
+                        </label>
+                        <input
+                          [id]="'reactivate-until-' + badge.id"
+                          type="datetime-local"
+                          class="form-input"
+                          [value]="reactivateValidUntil()"
+                          (input)="onReactivateDateInput($event)"
+                        />
+                      </div>
+                      <div class="reactivate-actions">
+                        <button
+                          type="button"
+                          class="btn btn-primary btn-sm"
+                          [disabled]="busyBadgeId() === badge.id"
+                          (click)="onToggleBadgeStatus(badge, true, reactivateValidUntil())"
+                        >
+                          Confirm Activate
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-secondary btn-sm"
+                          [disabled]="busyBadgeId() === badge.id"
+                          (click)="cancelReactivate()"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  }
                 </article>
               }
             </div>
