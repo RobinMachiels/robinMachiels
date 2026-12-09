@@ -754,7 +754,31 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Interne serverfout' });
 });
 
+async function ensureSuperuser() {
+  const [rows] = await db.query(
+    'SELECT id FROM users WHERE role = ? LIMIT 1',
+    [ROLES.SUPERADMIN]
+  );
+  if (rows.length > 0) {
+    return;
+  }
+
+  const hashedPassword = await bcrypt.hash('super', 10);
+  await db.query(
+    'INSERT INTO users (name, email, password, role, company_id) VALUES (?, ?, ?, ?, ?)',
+    ['Superadmin', 'super@local.be', hashedPassword, ROLES.SUPERADMIN, null]
+  );
+  console.log('Standaard superuser aangemaakt (super@local.be)');
+}
+
 const port = process.env.PORT || 3000;
-app.listen(port, () => {
-  console.log(`API draait op http://localhost:${port}`);
-});
+ensureSuperuser()
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`API draait op http://localhost:${port}`);
+    });
+  })
+  .catch((err) => {
+    console.error('Fout bij initialiseren van superuser:', err);
+    process.exit(1);
+  });
