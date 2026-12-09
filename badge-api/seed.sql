@@ -7,7 +7,7 @@ INSERT INTO `companies` (`id`, `name`, `address`, `city`, `zip`) VALUES
 -- Wachtwoord voor alle dummy-gebruikers: "password123"
 -- (bcrypt hash met cost 10)
 INSERT INTO `users` (`id`, `name`, `email`, `password`, `role`, `company_id`) VALUES
-  (1, 'Admin User', 'admin@datacenter.local', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Superadmin', NULL),
+  (1, 'Admin User', 'admin@datacenter.local', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'NOC admins', NULL),
   (2, 'NOC Beheerder', 'noc@datacenter.local', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'NOC admins', NULL),
   (3, 'Security Guard', 'security@datacenter.local', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Security', NULL),
   (4, 'Jan Peeters', 'jan@acme.local', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Clients', 1),
