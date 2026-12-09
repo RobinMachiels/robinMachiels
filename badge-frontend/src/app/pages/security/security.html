@@ -1,0 +1,179 @@
+<section class="page-section" aria-labelledby="security-heading">
+  <div class="page-header">
+    <div>
+      <h1 id="security-heading" class="page-title">Security Overview</h1>
+      <p class="page-subtitle">
+        Monitor the status of all badges across companies and inspect granted serverroom access.
+      </p>
+    </div>
+    <button type="button" class="btn btn-secondary" (click)="loadOverview()" [disabled]="loading()">
+      Refresh
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <div class="card filter-card">
+    <div class="filter-grid">
+      <div class="form-field">
+        <label class="form-label" for="security-search">Search</label>
+        <input
+          id="security-search"
+          type="search"
+          class="form-input"
+          placeholder="Name, email, company, or badge ID"
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+        />
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="security-company-filter">Company</label>
+        <select
+          id="security-company-filter"
+          class="form-select"
+          [value]="selectedCompanyId()"
+          (change)="onCompanyChange($event)"
+        >
+          <option value="all">All companies</option>
+          @for (company of companies(); track company.id) {
+            <option [value]="company.id">{{ company.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="security-status-filter">Status</label>
+        <select
+          id="security-status-filter"
+          class="form-select"
+          [value]="statusFilter()"
+          (change)="onStatusChange($event)"
+        >
+          <option value="all">All statuses</option>
+          <option value="active">Active</option>
+          <option value="revoked">Revoked / Expired</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          (click)="clearFilters()"
+          [disabled]="
+            selectedCompanyId() === 'all' && statusFilter() === 'all' && searchQuery() === ''
+          "
+        >
+          Reset filters
+        </button>
+      </div>
+    </div>
+
+    @if (!loading()) {
+      <div class="summary-bar" aria-live="polite">
+        <span>Showing {{ filteredBadges().length }} of {{ badges().length }} badges</span>
+        <span>Active: {{ activeCount() }}</span>
+        <span>Revoked / Expired: {{ inactiveCount() }}</span>
+      </div>
+    }
+  </div>
+
+  <div class="card">
+    @if (loading()) {
+      <p class="muted-text">Loading badges...</p>
+    } @else if (filteredBadges().length === 0) {
+      <p class="muted-text">No badges match the current filters.</p>
+    } @else {
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Badge</th>
+              <th scope="col">Holder</th>
+              <th scope="col">Email</th>
+              <th scope="col">Company</th>
+              <th scope="col">Status</th>
+              <th scope="col">Valid Until</th>
+              <th scope="col">Serverroom Access</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (badge of filteredBadges(); track badge.id) {
+              <tr>
+                <td>#{{ badge.id }}</td>
+                <td>{{ badge.firstName }} {{ badge.lastname }}</td>
+                <td>{{ badge.email ?? '-' }}</td>
+                <td>{{ badge.companyName }}</td>
+                <td>
+                  <span
+                    class="status-pill"
+                    [class.status-active]="badge.isActive"
+                    [class.status-revoked]="!badge.isActive"
+                  >
+                    {{ badge.isActive ? 'Active' : 'Revoked / Expired' }}
+                  </span>
+                </td>
+                <td>
+                  @if (badge.validUntil) {
+                    {{ badge.validUntil | date: 'medium' }}
+                  } @else {
+                    No expiration
+                  }
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    [attr.aria-expanded]="expandedBadgeId() === badge.id"
+                    [attr.aria-controls]="'badge-access-panel-' + badge.id"
+                    (click)="toggleBadgeAccess(badge.id)"
+                  >
+                    {{ expandedBadgeId() === badge.id ? 'Hide access' : 'View access' }}
+                  </button>
+                </td>
+              </tr>
+
+              @if (expandedBadgeId() === badge.id) {
+                <tr class="access-detail-row" [id]="'badge-access-panel-' + badge.id">
+                  <td colspan="7">
+                    <div class="access-detail-box" aria-live="polite">
+                      <h2 class="access-detail-title">
+                        Serverroom Access for Badge #{{ badge.id }} ({{ badge.firstName }}
+                        {{ badge.lastname }})
+                      </h2>
+
+                      @if (loadingBadgeId() === badge.id) {
+                        <p class="muted-text">Loading serverroom access...</p>
+                      } @else if (accessErrorByBadgeId()[badge.id]; as accessErr) {
+                        <div class="alert alert-error" role="alert">{{ accessErr }}</div>
+                      } @else if ((accessByBadgeId()[badge.id] ?? []).length === 0) {
+                        <p class="muted-text">
+                          No serverrooms are currently assigned to this badge.
+                        </p>
+                      } @else {
+                        <ul class="access-list">
+                          @for (room of accessByBadgeId()[badge.id]; track room.id) {
+                            <li class="access-item">
+                              <span class="access-room-label">Serverroom {{ room.label }}</span>
+                              <span class="access-room-meta">
+                                Hall ID: {{ room.hall_id }} | Room ID: {{ room.id }} | Company ID:
+                                {{ room.company_id }}
+                              </span>
+                            </li>
+                          }
+                        </ul>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>
