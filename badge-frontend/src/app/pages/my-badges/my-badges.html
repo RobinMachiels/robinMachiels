@@ -1,0 +1,85 @@
+<section class="page-section" aria-labelledby="my-badges-heading">
+  <div class="page-header">
+    <div>
+      <h1 id="my-badges-heading" class="page-title">My Badges</h1>
+      <p class="page-subtitle">Select a badge to view the serverrooms it has access to.</p>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="card">
+      <p class="muted-text">Loading badges...</p>
+    </div>
+  } @else if (badges().length === 0) {
+    <div class="card">
+      <p class="muted-text">You do not have any badges yet.</p>
+    </div>
+  } @else {
+    <div class="split-layout">
+      <div class="badge-list" role="list" aria-label="Your badges">
+        @for (badge of badges(); track badge.id) {
+          <button
+            type="button"
+            class="badge-card"
+            [class.badge-card-selected]="selectedBadge()?.id === badge.id"
+            [attr.aria-expanded]="selectedBadge()?.id === badge.id"
+            (click)="selectBadge(badge)"
+          >
+            <div class="badge-card-top">
+              <span class="badge-name">{{ badge.firstName }} {{ badge.lastname }}</span>
+              <span
+                class="status-pill"
+                [class.status-active]="isBadgeActive(badge)"
+                [class.status-revoked]="!isBadgeActive(badge)"
+              >
+                {{ isBadgeActive(badge) ? 'Active' : 'Revoked / Expired' }}
+              </span>
+            </div>
+            <div class="badge-card-meta">
+              <span>Badge #{{ badge.id }}</span>
+              <span>
+                @if (badge.validUntil) {
+                  Valid until {{ badge.validUntil | date: 'medium' }}
+                } @else {
+                  No expiration
+                }
+              </span>
+            </div>
+          </button>
+        }
+      </div>
+
+      <aside class="card detail-panel" aria-live="polite">
+        @if (selectedBadge(); as badge) {
+          <h2 class="card-title">
+            Serverroom Access for Badge #{{ badge.id }} ({{ badge.firstName }} {{ badge.lastname }})
+          </h2>
+
+          @if (loadingRooms()) {
+            <p class="muted-text">Loading serverrooms...</p>
+          } @else if (roomsError()) {
+            <div class="alert alert-error" role="alert">{{ roomsError() }}</div>
+          } @else if (serverrooms().length === 0) {
+            <p class="muted-text">This badge has no serverroom access assigned.</p>
+          } @else {
+            <ul class="room-list">
+              @for (room of serverrooms(); track room.id) {
+                <li class="room-item">
+                  <span class="room-label">Serverroom {{ room.label }}</span>
+                  <span class="room-meta">Hall #{{ room.hall_id }} | Room ID #{{ room.id }}</span>
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <h2 class="card-title">Serverroom Access</h2>
+          <p class="muted-text">Click on a badge on the left to inspect its serverrooms.</p>
+        }
+      </aside>
+    </div>
+  }
+</section>
