@@ -1,0 +1,6 @@
+#api
+/badge-api/node_modules
+/badge-api/.env
+
+#frontend, angular generated gitignore
+/badge-frontend/.gitignore
