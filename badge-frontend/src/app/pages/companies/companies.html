@@ -1,0 +1,176 @@
+<section class="page-section" aria-labelledby="companies-heading">
+  <div class="page-header">
+    <div>
+      <h1 id="companies-heading" class="page-title">Companies</h1>
+      <p class="page-subtitle">
+        View all companies and click any company to manage its users.
+      </p>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  <div class="companies-layout">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Companies ({{ companies().length }})</h2>
+      </div>
+
+      @if (loading()) {
+        <p class="muted-text">Loading companies...</p>
+      } @else if (companies().length === 0) {
+        <p class="muted-text">No companies found.</p>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Address</th>
+                <th scope="col">City</th>
+                <th scope="col">ZIP</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (company of pagedCompanies(); track company.id) {
+                <tr>
+                  <td>
+                    <a class="company-link" [routerLink]="['/companies', company.id]">
+                      {{ company.name }}
+                    </a>
+                  </td>
+                  <td>{{ company.address }}</td>
+                  <td>{{ company.city }}</td>
+                  <td>{{ company.zip }}</td>
+                  <td>
+                    <a class="btn btn-secondary btn-sm" [routerLink]="['/companies', company.id]">
+                      View Users
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="pagination" aria-label="Companies pagination">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="currentPage() <= 1"
+            (click)="goToPage(currentPage() - 1)"
+          >
+            Previous
+          </button>
+          <span class="page-indicator">
+            Page {{ currentPage() }} of {{ totalPages() }}
+          </span>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    </div>
+
+    <aside class="card">
+      <h2 class="card-title">Add Company</h2>
+      <form class="create-form" (submit)="onCreateCompany($event)" novalidate>
+        <div class="form-field">
+          <label class="form-label" for="company-name">Name</label>
+          <input
+            id="company-name"
+            type="text"
+            class="form-input"
+            [formField]="createCompanyForm.name"
+            [attr.aria-invalid]="
+              createCompanyForm.name().touched() && createCompanyForm.name().invalid()
+                ? 'true'
+                : null
+            "
+          />
+          @if (createCompanyForm.name().touched() && createCompanyForm.name().invalid()) {
+            @for (error of createCompanyForm.name().errors(); track error) {
+              <p class="field-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="company-address">Address</label>
+          <input
+            id="company-address"
+            type="text"
+            class="form-input"
+            [formField]="createCompanyForm.address"
+            [attr.aria-invalid]="
+              createCompanyForm.address().touched() && createCompanyForm.address().invalid()
+                ? 'true'
+                : null
+            "
+          />
+          @if (createCompanyForm.address().touched() && createCompanyForm.address().invalid()) {
+            @for (error of createCompanyForm.address().errors(); track error) {
+              <p class="field-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="company-city">City</label>
+          <input
+            id="company-city"
+            type="text"
+            class="form-input"
+            [formField]="createCompanyForm.city"
+            [attr.aria-invalid]="
+              createCompanyForm.city().touched() && createCompanyForm.city().invalid()
+                ? 'true'
+                : null
+            "
+          />
+          @if (createCompanyForm.city().touched() && createCompanyForm.city().invalid()) {
+            @for (error of createCompanyForm.city().errors(); track error) {
+              <p class="field-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="company-zip">ZIP Code</label>
+          <input
+            id="company-zip"
+            type="text"
+            class="form-input"
+            [formField]="createCompanyForm.zip"
+            [attr.aria-invalid]="
+              createCompanyForm.zip().touched() && createCompanyForm.zip().invalid()
+                ? 'true'
+                : null
+            "
+          />
+          @if (createCompanyForm.zip().touched() && createCompanyForm.zip().invalid()) {
+            @for (error of createCompanyForm.zip().errors(); track error) {
+              <p class="field-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+          {{ submitting() ? 'Adding company...' : 'Add Company' }}
+        </button>
+      </form>
+    </aside>
+  </div>
+</section>
