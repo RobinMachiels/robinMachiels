@@ -143,29 +143,123 @@ app.get('/me', authenticate, async (req, res) => {
   res.json(profile);
 });
 
-// --- Users (Superadmin only) ---
+async function getUserById(userId) {
+  const [rows] = await db.query(
+    'SELECT id, name, email, role, company_id FROM users WHERE id = ?',
+    [userId]
+  );
+  return rows[0] || null;
+}
 
-app.get('/users', authenticate, authorize(ROLES.SUPERADMIN), async (req, res) => {
+const CLIENT_MANAGEABLE_ROLES = [ROLES.CLIENT, ROLES.BADGEHOLDER];
+const VALID_ROLES = Object.values(ROLES);
+
+function checkUserManagePermission(actor, targetUser) {
+  if (actor.role === ROLES.NOC_ADMIN && targetUser.role === ROLES.SUPERADMIN) {
+    return 'Geen rechten om een Superadmin te beheren';
+  }
+  if (actor.role === ROLES.CLIENT) {
+    if (
+      !actor.company_id ||
+      targetUser.company_id !== actor.company_id ||
+      !CLIENT_MANAGEABLE_ROLES.includes(targetUser.role)
+    ) {
+      return 'Je mag enkel Clients of Badgeholders van je eigen bedrijf beheren';
+    }
+  }
+  return null;
+}
+
+function checkRoleAssignPermission(actor, role) {
+  if (actor.role === ROLES.NOC_ADMIN && role === ROLES.SUPERADMIN) {
+    return 'Geen rechten om de rol Superadmin toe te kennen';
+  }
+  if (actor.role === ROLES.CLIENT && !CLIENT_MANAGEABLE_ROLES.includes(role)) {
+    return 'Je mag enkel de rol Clients of Badgeholders toekennen';
+  }
+  return null;
+}
+
+// --- Users (Superadmin, NOC admins, Clients) ---
+
+app.get('/users', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_ADMIN, ROLES.CLIENT), async (req, res) => {
+  if (req.user.role === ROLES.CLIENT) {
+    if (!req.user.company_id) {
+      return res.json([]);
+    }
+    const [rows] = await db.query(
+      'SELECT id, name, email, role, company_id FROM users WHERE company_id = ?',
+      [req.user.company_id]
+    );
+    return res.json(rows);
+  }
+
   const [rows] = await db.query('SELECT id, name, email, role, company_id FROM users');
   res.json(rows);
 });
 
-app.post('/users', authenticate, authorize(ROLES.SUPERADMIN), async (req, res) => {
+app.post('/users', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_ADMIN, ROLES.CLIENT), async (req, res) => {
   const { name, email, password, role, company_id } = req.body ?? {};
   if (!name || !email || !password || !role) {
     return res.status(400).json({ error: 'name, email, password en role zijn verplicht' });
+  }
+  if (!VALID_ROLES.includes(role)) {
+    return res.status(400).json({ error: 'Ongeldige rol' });
+  }
+
+  const roleError = checkRoleAssignPermission(req.user, role);
+  if (roleError) {
+    return res.status(403).json({ error: roleError });
+  }
+
+  let targetCompanyId = company_id ?? null;
+  if (req.user.role === ROLES.CLIENT) {
+    if (!req.user.company_id) {
+      return res.status(403).json({ error: 'Geen bedrijf gekoppeld aan je account' });
+    }
+    if (company_id !== undefined && company_id !== null && Number(company_id) !== req.user.company_id) {
+      return res.status(403).json({ error: 'Je mag enkel gebruikers voor je eigen bedrijf aanmaken' });
+    }
+    targetCompanyId = req.user.company_id;
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
   const [result] = await db.query(
     'INSERT INTO users (name, email, password, role, company_id) VALUES (?, ?, ?, ?, ?)',
-    [name, email, hashedPassword, role, company_id ?? null]
+    [name, email, hashedPassword, role, targetCompanyId]
   );
-  res.status(201).json({ id: result.insertId, name, email, role, company_id: company_id ?? null });
+  res.status(201).json({ id: result.insertId, name, email, role, company_id: targetCompanyId });
 });
 
-app.patch('/users/:id', authenticate, authorize(ROLES.SUPERADMIN), async (req, res) => {
-  const { name, email, password, role } = req.body ?? {};
+app.patch('/users/:id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_ADMIN, ROLES.CLIENT), async (req, res) => {
+  const existing = await getUserById(req.params.id);
+  if (!existing) {
+    return res.status(404).json({ error: 'Gebruiker niet gevonden' });
+  }
+
+  const manageError = checkUserManagePermission(req.user, existing);
+  if (manageError) {
+    return res.status(403).json({ error: manageError });
+  }
+
+  const { name, email, password, role, company_id } = req.body ?? {};
+  if (role !== undefined) {
+    if (!VALID_ROLES.includes(role)) {
+      return res.status(400).json({ error: 'Ongeldige rol' });
+    }
+    const roleError = checkRoleAssignPermission(req.user, role);
+    if (roleError) {
+      return res.status(403).json({ error: roleError });
+    }
+  }
+  if (
+    req.user.role === ROLES.CLIENT &&
+    company_id !== undefined &&
+    Number(company_id) !== req.user.company_id
+  ) {
+    return res.status(403).json({ error: 'Je mag het bedrijf van een gebruiker niet wijzigen' });
+  }
+
   const updates = [];
   const params = [];
 
@@ -176,24 +270,29 @@ app.patch('/users/:id', authenticate, authorize(ROLES.SUPERADMIN), async (req, r
     params.push(await bcrypt.hash(password, 10));
   }
   if (role !== undefined) { updates.push('role = ?'); params.push(role); }
+  if (company_id !== undefined) { updates.push('company_id = ?'); params.push(company_id); }
 
   if (updates.length === 0) {
     return res.status(400).json({ error: 'Geen velden om te updaten' });
   }
 
   params.push(req.params.id);
-  const [result] = await db.query(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, params);
-  if (result.affectedRows === 0) {
-    return res.status(404).json({ error: 'Gebruiker niet gevonden' });
-  }
+  await db.query(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, params);
   res.json({ message: 'Gebruiker bijgewerkt' });
 });
 
-app.delete('/users/:id', authenticate, authorize(ROLES.SUPERADMIN), async (req, res) => {
-  const [result] = await db.query('DELETE FROM users WHERE id = ?', [req.params.id]);
-  if (result.affectedRows === 0) {
+app.delete('/users/:id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_ADMIN, ROLES.CLIENT), async (req, res) => {
+  const existing = await getUserById(req.params.id);
+  if (!existing) {
     return res.status(404).json({ error: 'Gebruiker niet gevonden' });
   }
+
+  const manageError = checkUserManagePermission(req.user, existing);
+  if (manageError) {
+    return res.status(403).json({ error: manageError });
+  }
+
+  await db.query('DELETE FROM users WHERE id = ?', [req.params.id]);
   res.status(204).end();
 });
 

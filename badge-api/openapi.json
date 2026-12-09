@@ -13,7 +13,7 @@
   ],
   "tags": [
     { "name": "Auth", "description": "Authentication and current user profile" },
-    { "name": "Users", "description": "User management (Superadmin only)" },
+    { "name": "Users", "description": "User management (Superadmin, NOC admins, Clients)" },
     { "name": "Companies", "description": "Company management" },
     { "name": "Datacenters", "description": "Datacenter management" },
     { "name": "Halls", "description": "Hall management" },
@@ -71,7 +71,7 @@
             "type": "string",
             "enum": ["Superadmin", "NOC admins", "Security", "Clients", "Badgeholders"]
           },
-          "company_id": { "type": "integer", "nullable": true }
+          "company_id": { "type": "integer", "nullable": true, "description": "Forced to the authenticated user's company_id when called by Clients" }
         }
       },
       "UserUpdate": {
@@ -84,7 +84,7 @@
             "type": "string",
             "enum": ["Superadmin", "NOC admins", "Security", "Clients", "Badgeholders"]
           },
-          "company_id": { "type": "integer", "nullable": true }
+          "company_id": { "type": "integer", "nullable": true, "description": "Cannot be changed to another company by Clients" }
         }
       },
       "Company": {
@@ -294,7 +294,8 @@
     "/users": {
       "get": {
         "tags": ["Users"],
-        "summary": "List all users (Superadmin)",
+        "summary": "List users (Superadmin, NOC admins, or own company for Clients)",
+        "description": "Superadmin and NOC admins see all users. Clients only see users belonging to their own company.",
         "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
         "responses": {
           "200": {
@@ -307,7 +308,8 @@
       },
       "post": {
         "tags": ["Users"],
-        "summary": "Create a user (Superadmin)",
+        "summary": "Create a user (Superadmin, NOC admins, Clients)",
+        "description": "Superadmin can create any user. NOC admins cannot create Superadmin users. Clients can only create Clients or Badgeholders within their own company.",
         "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
         "requestBody": {
           "required": true,
@@ -324,7 +326,8 @@
     "/users/{id}": {
       "patch": {
         "tags": ["Users"],
-        "summary": "Update a user (Superadmin)",
+        "summary": "Update a user (Superadmin, NOC admins, Clients)",
+        "description": "Superadmin can update any user. NOC admins cannot update Superadmin users or assign the Superadmin role. Clients can only update Clients or Badgeholders within their own company and cannot change company_id.",
         "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
         "requestBody": {
@@ -334,16 +337,21 @@
         "responses": {
           "200": { "description": "User updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
           "400": { "description": "No fields to update" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" },
           "404": { "description": "User not found" }
         }
       },
       "delete": {
         "tags": ["Users"],
-        "summary": "Delete a user (Superadmin)",
+        "summary": "Delete a user (Superadmin, NOC admins, Clients)",
+        "description": "Superadmin can delete any user. NOC admins cannot delete Superadmin users. Clients can only delete Clients or Badgeholders within their own company.",
         "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
         "responses": {
           "204": { "description": "User deleted" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" },
           "404": { "description": "User not found" }
         }
       }
