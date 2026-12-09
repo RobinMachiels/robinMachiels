@@ -4,6 +4,7 @@ import bcrypt from 'bcrypt';
 import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 import swaggerUi from 'swagger-ui-express';
+import cors from 'cors';
 import { readFileSync } from 'fs';
 
 const openapiSpec = JSON.parse(
@@ -13,6 +14,7 @@ const openapiSpec = JSON.parse(
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
+app.use(cors({ origin: process.env.CORS_ORIGIN }));
 app.use(express.static('public'));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
 app.get('/api-docs.json', (req, res) => res.json(openapiSpec));
