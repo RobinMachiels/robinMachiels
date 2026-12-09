@@ -22,7 +22,7 @@ const ROLES = {
   NOC_ADMIN: 'NOC admins',
   SECURITY: 'Security',
   CLIENT: 'Clients',
-  BADGEOWNER: 'Badgeowners',
+  BADGEHOLDER: 'Badgeholders',
 };
 
 // --- Helpers ---
@@ -124,7 +124,7 @@ app.get('/me', authenticate, async (req, res) => {
   const profile = { ...req.user };
   if (req.user.role === ROLES.CLIENT) {
     profile.client = await getClientByUserId(req.user.id);
-  } else if (req.user.role === ROLES.BADGEOWNER) {
+  } else if (req.user.role === ROLES.BADGEHOLDER) {
     profile.badgeholder = await getBadgeholderByUserId(req.user.id);
   }
   res.json(profile);
@@ -396,9 +396,9 @@ app.delete('/serverrooms/:id', authenticate, authorize(ROLES.SUPERADMIN), async 
   res.status(204).end();
 });
 
-// --- Badgeholders / Badgeowners ---
+// --- Badgeholders ---
 
-app.get('/badgeowners/:client_id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_ADMIN, ROLES.SECURITY, ROLES.CLIENT), async (req, res) => {
+app.get('/badgeholders/:client_id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_ADMIN, ROLES.SECURITY, ROLES.CLIENT), async (req, res) => {
   const clientId = Number(req.params.client_id);
   if (req.user.role === ROLES.CLIENT) {
     const client = await getClientByUserId(req.user.id);
@@ -410,9 +410,9 @@ app.get('/badgeowners/:client_id', authenticate, authorize(ROLES.SUPERADMIN, ROL
   res.json(rows);
 });
 
-app.get('/badgeowner/:badgeowner_id', authenticate, async (req, res) => {
-  const badgeownerId = Number(req.params.badgeowner_id);
-  const [rows] = await db.query('SELECT * FROM badgeholders WHERE id = ?', [badgeownerId]);
+app.get('/badgeholder/:badgeholder_id', authenticate, async (req, res) => {
+  const badgeholderId = Number(req.params.badgeholder_id);
+  const [rows] = await db.query('SELECT * FROM badgeholders WHERE id = ?', [badgeholderId]);
   const badgeholder = rows[0];
   if (!badgeholder) {
     return res.status(404).json({ error: 'Badgeholder niet gevonden' });
@@ -423,7 +423,7 @@ app.get('/badgeowner/:badgeowner_id', authenticate, async (req, res) => {
     if (!client || client.id !== badgeholder.client_id) {
       return res.status(403).json({ error: 'Geen toegang tot deze badgeholder' });
     }
-  } else if (req.user.role === ROLES.BADGEOWNER) {
+  } else if (req.user.role === ROLES.BADGEHOLDER) {
     if (badgeholder.user_id !== req.user.id) {
       return res.status(403).json({ error: 'Je mag enkel je eigen badgegegevens bekijken' });
     }
@@ -509,7 +509,7 @@ app.delete('/badgeholders/:id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.
   res.status(204).end();
 });
 
-app.patch('/badgeowners/:id/status', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_ADMIN, ROLES.SECURITY, ROLES.CLIENT), async (req, res) => {
+app.patch('/badgeholders/:id/status', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_ADMIN, ROLES.SECURITY, ROLES.CLIENT), async (req, res) => {
   const [rows] = await db.query('SELECT * FROM badgeholders WHERE id = ?', [req.params.id]);
   const existing = rows[0];
   if (!existing) {
@@ -538,13 +538,13 @@ app.patch('/badgeowners/:id/status', authenticate, authorize(ROLES.SUPERADMIN, R
 
 // --- Access & Access Logs ---
 
-app.get('/badgeowner_access/:badgeowner_id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.SECURITY), async (req, res) => {
+app.get('/badgeholder_access/:badgeholder_id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.SECURITY), async (req, res) => {
   const [rows] = await db.query(
     `SELECT sr.*
      FROM badgeholder_serverroom_access bsa
      JOIN serverrooms sr ON sr.id = bsa.serverroom_id
      WHERE bsa.badgeholder_id = ?`,
-    [req.params.badgeowner_id]
+    [req.params.badgeholder_id]
   );
   res.json(rows);
 });
