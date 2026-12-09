@@ -14,7 +14,7 @@ const openapiSpec = JSON.parse(
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
-app.use(cors({ origin: process.env.CORS_ORIGIN }));
+app.use(cors({ origin: process.env.CORS_ORIGIN, credentials: true }));
 app.use(express.static('public'));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
 app.get('/api-docs.json', (req, res) => res.json(openapiSpec));
@@ -141,6 +141,17 @@ app.get('/me', authenticate, async (req, res) => {
     profile.badge = await getBadgeByUserId(req.user.id);
   }
   res.json(profile);
+});
+
+app.get('/my-badges', authenticate, async (req, res) => {
+  const [rows] = await db.query(
+    `SELECT b.*, u.email, u.company_id
+     FROM badges b
+     JOIN users u ON u.id = b.user_id
+     WHERE b.user_id = ?`,
+    [req.user.id]
+  );
+  res.json(rows);
 });
 
 async function getUserById(userId) {
@@ -641,10 +652,15 @@ app.patch('/badges/:id/status', authenticate, authorize(ROLES.SUPERADMIN, ROLES.
 
 // --- Access ---
 
-app.get('/badge_access/:badge_id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.SECURITY, ROLES.CLIENT), async (req, res) => {
+app.get('/badge_access/:badge_id', authenticate, authorize(ROLES.SUPERADMIN, ROLES.SECURITY, ROLES.CLIENT, ROLES.BADGEHOLDER), async (req, res) => {
   if (req.user.role === ROLES.CLIENT) {
     const badge = await getBadgeWithCompany(req.params.badge_id);
     if (!badge || badge.company_id !== req.user.company_id) {
+      return res.status(403).json({ error: 'Geen toegang tot deze badge' });
+    }
+  } else if (req.user.role === ROLES.BADGEHOLDER) {
+    const badge = await getBadgeWithCompany(req.params.badge_id);
+    if (!badge || badge.user_id !== req.user.id) {
       return res.status(403).json({ error: 'Geen toegang tot deze badge' });
     }
   }
