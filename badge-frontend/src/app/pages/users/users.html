@@ -1,1 +1,160 @@
-<p>users works!</p>
+<section class="page-section" aria-labelledby="users-heading">
+  <div class="page-header">
+    <div>
+      <h1 id="users-heading" class="page-title">Company Users</h1>
+      <p class="page-subtitle">
+        View users in your company and click any user to manage their badges.
+      </p>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  <div class="users-layout">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Users ({{ users().length }})</h2>
+      </div>
+
+      @if (loading()) {
+        <p class="muted-text">Loading users...</p>
+      } @else if (users().length === 0) {
+        <p class="muted-text">No users found for this company.</p>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Email</th>
+                <th scope="col">Role</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of pagedUsers(); track user.id) {
+                <tr>
+                  <td>
+                    <a class="user-link" [routerLink]="['/users', user.id]">
+                      {{ user.name }}
+                    </a>
+                  </td>
+                  <td>{{ user.email }}</td>
+                  <td>
+                    <span class="role-badge">{{ user.role }}</span>
+                  </td>
+                  <td>
+                    <a class="btn btn-secondary btn-sm" [routerLink]="['/users', user.id]">
+                      Manage Badges
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="pagination" aria-label="Users pagination">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="currentPage() <= 1"
+            (click)="goToPage(currentPage() - 1)"
+          >
+            Previous
+          </button>
+          <span class="page-indicator">
+            Page {{ currentPage() }} of {{ totalPages() }}
+          </span>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    </div>
+
+    <aside class="card">
+      <h2 class="card-title">Add User to Company</h2>
+      <form class="create-form" (submit)="onCreateUser($event)" novalidate>
+        <div class="form-field">
+          <label class="form-label" for="user-name">Name</label>
+          <input
+            id="user-name"
+            type="text"
+            class="form-input"
+            [formField]="createUserForm.name"
+            [attr.aria-invalid]="
+              createUserForm.name().touched() && createUserForm.name().invalid() ? 'true' : null
+            "
+          />
+          @if (createUserForm.name().touched() && createUserForm.name().invalid()) {
+            @for (error of createUserForm.name().errors(); track error) {
+              <p class="field-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="user-email">Email</label>
+          <input
+            id="user-email"
+            type="email"
+            class="form-input"
+            [formField]="createUserForm.email"
+            [attr.aria-invalid]="
+              createUserForm.email().touched() && createUserForm.email().invalid() ? 'true' : null
+            "
+          />
+          @if (createUserForm.email().touched() && createUserForm.email().invalid()) {
+            @for (error of createUserForm.email().errors(); track error) {
+              <p class="field-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="user-password">Password</label>
+          <input
+            id="user-password"
+            type="password"
+            class="form-input"
+            [formField]="createUserForm.password"
+            [attr.aria-invalid]="
+              createUserForm.password().touched() && createUserForm.password().invalid()
+                ? 'true'
+                : null
+            "
+          />
+          @if (createUserForm.password().touched() && createUserForm.password().invalid()) {
+            @for (error of createUserForm.password().errors(); track error) {
+              <p class="field-error">{{ error.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="user-role">Role</label>
+          <select id="user-role" class="form-select" [formField]="createUserForm.role">
+            <option value="Badgeholders">Badgeholders</option>
+            <option value="Clients">Clients</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+          {{ submitting() ? 'Adding user...' : 'Add User' }}
+        </button>
+      </form>
+    </aside>
+  </div>
+</section>
