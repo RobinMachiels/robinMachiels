@@ -30,14 +30,19 @@ CREATE TABLE `clients` (
   `name` VARCHAR(255) NOT NULL,
   `email` VARCHAR(255) NOT NULL,
   `company_id` BIGINT UNSIGNED NOT NULL,
+  `user_id` BIGINT UNSIGNED NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_clients_email` (`email`),
   KEY `idx_clients_company_id` (`company_id`),
+  KEY `idx_clients_user_id` (`user_id`),
   CONSTRAINT `fk_clients_company`
     FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`)
-    ON DELETE RESTRICT ON UPDATE CASCADE
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_clients_user`
+    FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `badgeholders` (
@@ -46,12 +51,17 @@ CREATE TABLE `badgeholders` (
   `lastName` VARCHAR(255) NOT NULL,
   `validUntil` DATETIME NULL DEFAULT NULL COMMENT 'NULL = does not expire, DATETIME = valid until',
   `client_id` BIGINT UNSIGNED NOT NULL,
+  `user_id` BIGINT UNSIGNED NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_badgeholders_client_id` (`client_id`),
+  KEY `idx_badgeholders_user_id` (`user_id`),
   CONSTRAINT `fk_badgeholders_client`
     FOREIGN KEY (`client_id`) REFERENCES `clients` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_badgeholders_user`
+    FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
