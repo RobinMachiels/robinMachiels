@@ -1,0 +1,71 @@
+<section class="page-section" aria-labelledby="profile-heading">
+  <div class="page-header">
+    <div>
+      <h1 id="profile-heading" class="page-title">My Profile</h1>
+      <p class="page-subtitle">Account and company details for the signed-in user.</p>
+    </div>
+  </div>
+
+  @if (auth.user(); as currentUser) {
+    <div class="profile-grid">
+      <article class="card">
+        <h2 class="card-title">User Information</h2>
+        <dl class="detail-list">
+          <div class="detail-row">
+            <dt>Name</dt>
+            <dd>{{ currentUser.name }}</dd>
+          </div>
+          <div class="detail-row">
+            <dt>Email</dt>
+            <dd>{{ currentUser.email }}</dd>
+          </div>
+          <div class="detail-row">
+            <dt>Role</dt>
+            <dd>
+              <span class="role-badge">{{ currentUser.role }}</span>
+            </dd>
+          </div>
+          <div class="detail-row">
+            <dt>User ID</dt>
+            <dd>#{{ currentUser.id }}</dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="card">
+        <h2 class="card-title">Company Information</h2>
+        @if (!currentUser.company_id) {
+          <p class="muted-text">No company is linked to this account.</p>
+        } @else if (loadingCompany()) {
+          <p class="muted-text">Loading company details...</p>
+        } @else if (companyError()) {
+          <div class="alert alert-error" role="alert">{{ companyError() }}</div>
+        } @else if (userCompany(); as company) {
+          <dl class="detail-list">
+            <div class="detail-row">
+              <dt>Company</dt>
+              <dd>{{ company.name }}</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Address</dt>
+              <dd>{{ company.address }}</dd>
+            </div>
+            <div class="detail-row">
+              <dt>City</dt>
+              <dd>{{ company.zip }} {{ company.city }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <p class="muted-text">Company #{{ currentUser.company_id }}</p>
+        }
+      </article>
+    </div>
+
+    <div class="quick-links">
+      <a class="btn btn-primary" routerLink="/my-badges">View My Badges</a>
+      @if (auth.canManageUsers()) {
+        <a class="btn btn-secondary" routerLink="/users">Manage Company Users</a>
+      }
+    </div>
+  }
+</section>
