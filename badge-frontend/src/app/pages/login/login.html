@@ -1,0 +1,60 @@
+<section class="login-page" aria-labelledby="login-heading">
+  <div class="login-card">
+    <header class="login-header">
+      <h1 id="login-heading">Sign in to Badge Management</h1>
+      <p class="login-subtitle">Use your client account credentials to manage company badgeholders.</p>
+    </header>
+
+    @if (errorMessage(); as error) {
+      <div class="alert alert-error" role="alert">
+        {{ error }}
+      </div>
+    }
+
+    <form class="login-form" (submit)="onSubmit($event)" novalidate>
+      <div class="form-field">
+        <label class="form-label" for="login-email">Email address</label>
+        <input
+          id="login-email"
+          type="email"
+          class="form-input"
+          autocomplete="email"
+          [formField]="loginForm.email"
+          [attr.aria-invalid]="loginForm.email().touched() && loginForm.email().invalid()"
+          aria-describedby="login-email-error"
+        />
+        @if (loginForm.email().touched() && loginForm.email().invalid()) {
+          <p id="login-email-error" class="field-error" role="alert">
+            {{ loginForm.email().errors()[0]?.message }}
+          </p>
+        }
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="login-password">Password</label>
+        <input
+          id="login-password"
+          type="password"
+          class="form-input"
+          autocomplete="current-password"
+          [formField]="loginForm.password"
+          [attr.aria-invalid]="loginForm.password().touched() && loginForm.password().invalid()"
+          aria-describedby="login-password-error"
+        />
+        @if (loginForm.password().touched() && loginForm.password().invalid()) {
+          <p id="login-password-error" class="field-error" role="alert">
+            {{ loginForm.password().errors()[0]?.message }}
+          </p>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary login-submit" [disabled]="submitting()">
+        @if (submitting()) {
+          Signing in...
+        } @else {
+          Sign in
+        }
+      </button>
+    </form>
+  </div>
+</section>
