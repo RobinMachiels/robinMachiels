@@ -314,7 +314,7 @@ app.get('/companies', authenticate, async (req, res) => {
   res.json(rows);
 });
 
-app.post('/companies', authenticate, authorize(ROLES.SUPERADMIN), async (req, res) => {
+app.post('/companies', authenticate, authorize(ROLES.SUPERADMIN, ROLES.NOC_ADMIN), async (req, res) => {
   const { name, address, city, zip } = req.body ?? {};
   if (!name || !address || !city || !zip) {
     return res.status(400).json({ error: 'name, address, city en zip zijn verplicht' });
