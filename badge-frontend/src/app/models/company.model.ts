@@ -7,3 +7,10 @@ export interface Company {
   created_at?: string;
   updated_at?: string;
 }
+
+export interface CreateCompanyRequest {
+  name: string;
+  address: string;
+  city: string;
+  zip: string;
+}

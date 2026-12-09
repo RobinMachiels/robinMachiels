@@ -24,3 +24,10 @@ export interface UpdateBadgeStatusRequest {
   active: boolean;
   validUntil?: string | null;
 }
+
+export type BadgeStatusFilter = 'all' | 'active' | 'revoked';
+
+export interface SecurityBadgeItem extends Badge {
+  companyName: string;
+  isActive: boolean;
+}
